@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Faisal Saba - Fortnite Gaming Hub (Full Build)</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+/* --------------------
+   THEME & LAYOUT
+   -------------------- */
+:root{
+  --bg-primary:#0a0e27;
+  --bg-secondary:#141b3d;
+  --bg-card:#1a2347;
+  --text-primary:#e8eaf6;
+  --text-secondary:#9fa8da;
+  --accent:#00d4ff;
+  --accent-2:#b388ff;
+  --accent-glow:#0ff;
+  --yellow:#ffd740;
+  --shadow:rgba(0,212,255,0.22);
+  --border:#2d3a6b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:'Rajdhani',sans-serif;
+  color:var(--text-primary);
+  background:linear-gradient(135deg,var(--bg-primary),#0f1630 60%,var(--bg-primary));
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+/* Moving sky background (subtle behind everything) */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background-image:url('https://i.imgur.com/ZKpO7f5.jpeg');
+  background-size:cover; background-position:0 0;
+  opacity:0.12; z-index:-1;
+  animation:skyMove 40s linear infinite;
+}
+@keyframes skyMove{ 0%{background-position:0 0;} 100%{background-position:2000px 0;} }
+
+.container{max-width:1400px;margin:0 auto;padding:2rem}
+
+/* Landing */
+.landing-page{
+  min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:2rem;
+}
+.logo{
+  font-family:'Orbitron',sans-serif; font-size:4.5rem; font-weight:900;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2),#ff4081);
+  -webkit-background-clip:text; color:transparent;
+  text-shadow:0 0 20px rgba(0,212,255,0.08);
+}
+.tagline{font-family:'Black Ops One',cursive;color:var(--yellow); margin-bottom:1rem}
+.entry-price{font-family:'Orbitron';font-size:2.4rem;color:var(--accent); margin-bottom:1.5rem}
+.btn{padding:1rem 2rem;border-radius:10px;border:3px solid var(--accent); background:linear-gradient(135deg,var(--accent),var(--accent-2)); color:#001; font-weight:800; cursor:pointer; font-family:'Orbitron'}
+
+/* HUD / Game UI wrapper */
+#hub{display:none}
+.game-ui{
+  position:relative; width:100%; height:460px; border-radius:10px; overflow:hidden;
+  border:2px solid var(--accent); margin-top:1.5rem;
+  background-image:url('https://i.imgur.com/wvCwOIl.jpeg');
+  background-size:cover; background-position:center;
+  box-shadow:0 0 40px var(--shadow);
+  transition:filter .2s ease;
+}
+.game-ui.fort-glow{ box-shadow:0 0 40px rgba(0,255,255,0.12), inset 0 0 40px rgba(0,212,255,0.06) }
+
+/* subtle camera motion */
+@keyframes camMove { 0%{background-position:center;} 50%{background-position:60% 40%} 100%{background-position:40% 60%} }
+.game-ui{ animation:camMove 10s infinite alternate ease-in-out; }
+
+/* HUD elements */
+.hud-top-left{position:absolute; left:20px; top:18px; z-index:30}
+.hp-bar, .shield-bar{
+  width:220px; height:28px; margin-bottom:10px; border-radius:6px; position:relative; overflow:hidden;
+  background:linear-gradient(180deg,var(--bg-secondary), #0d1630); border:2px solid rgba(0,212,255,0.12);
+  box-shadow:0 4px 12px rgba(0,0,0,0.4);
+}
+.hp-bar::after{content:""; position:absolute; left:0; top:0; height:100%; width:100%; background:linear-gradient(90deg,#ff3b3b,#ff8a8a); transition:width .5s linear}
+.shield-bar::after{content:""; position:absolute; left:0; top:0; height:100%; width:60%; background:linear-gradient(90deg,#00a8ff,#00d4ff); transition:width .7s linear}
+
+.hp-bar span, .shield-bar span{position:absolute; width:100%; text-align:center; font-weight:800; z-index:2; color:#fff; text-shadow:0 0 8px rgba(0,0,0,0.6)}
+
+/* HP damage animation (applied by JS by toggling class) */
+.hp-bar.damage::after{ animation:hpDrop .8s forwards }
+@keyframes hpDrop{ from{width:100%} to{width:40%} }
+
+/* shield regen */
+.shield-bar.recharge::after{ animation:shieldRegen 2s infinite; }
+@keyframes shieldRegen{ 0%{width:20%}50%{width:70%}100%{width:20%} }
+
+/* Ammo counter bottom-right */
+.hud-bottom-right{ position:absolute; right:18px; bottom:18px; z-index:30 }
+.ammo-counter{ padding:10px 16px; border-radius:8px; background:rgba(10,14,39,0.6); border:2px solid rgba(0,212,255,0.12); font-family:'Orbitron'; font-weight:800; color:var(--accent) }
+
+/* mini map bottom-left */
+.mini-map{ position:absolute; left:18px; bottom:18px; z-index:30 }
+.map-circle{ width:120px; height:120px; border-radius:50%; background:rgba(0,0,0,0.45); border:3px solid rgba(0,212,255,0.18); position:relative; overflow:hidden }
+.map-dot{ width:12px; height:12px; border-radius:50%; background:lime; position:absolute; animation:mapMove 4.5s linear infinite }
+@keyframes mapMove{0%{top:12px; left:12px}25%{top:86px; left:12px}50%{top:86px; left:86px}75%{top:12px; left:86px}100%{top:12px; left:12px}}
+
+/* Crosshair center */
+.crosshair{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:40; pointer-events:none }
+.crosshair .line{ position:absolute; background:var(--accent); animation:crossPulse 1.2s infinite ease-in-out }
+.crosshair .vertical{ width:2px; height:36px; left:14px; top:-18px }
+.crosshair .horizontal{ width:36px; height:2px; top:14px; left:-18px }
+@keyframes crossPulse{0%{opacity:.6; transform:scale(1)}50%{opacity:1; transform:scale(1.15)}100%{opacity:.6; transform:scale(1)}}
+
+/* muzzle flash */
+#muzzleFlash{ position:absolute; width:160px; height:160px; border-radius:50%; background:radial-gradient(circle, #fff, #ffd966 40%, transparent 60%); left:50%; top:50%; transform:translate(-50%,-50%); pointer-events:none; opacity:0; z-index:50 }
+#muzzleFlash.active{ animation:flash .14s forwards }
+@keyframes flash{ from{opacity:1; transform:translate(-50%,-50%) scale(1)} to{opacity:0; transform:translate(-50%,-50%) scale(2.2)} }
+
+/* damage popup */
+#dmgContainer{ position:absolute; inset:0; pointer-events:none; z-index:60 }
+.damage-number{ position:absolute; left:50%; top:50%; transform:translate(-50%,0); color:#ffd740; font-family:'Orbitron'; font-weight:900; font-size:1.8rem; text-shadow:0 0 8px rgba(0,0,0,0.6); animation:dmgFloat 0.9s forwards ease-out }
+@keyframes dmgFloat{0%{opacity:1; transform:translate(-50%,0)}100%{opacity:0; transform:translate(-50%,-70px)} }
+
+/* screen shake helper (applied to .game-ui) */
+.shake{ animation:shake .18s }
+@keyframes shake{0%{transform:translate(0,0)}20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,4px)}80%{transform:translate(4px,-4px)}100%{transform:translate(0,0)}}
+
+/* sprint blur */
+.sprint-blur{ filter:blur(2px) brightness(1.15) }
+
+/* UI glow effect */
+.fort-glow{ animation:fortGlow 2s infinite alternate }
+@keyframes fortGlow{ from{box-shadow:0 0 12px rgba(0,212,255,0.15)} to{box-shadow:0 0 36px rgba(0,255,255,0.25)} }
+
+/* mobile controls */
+.fire-btn{ position:absolute; right:24px; bottom:24px; width:90px; height:90px; border-radius:50%; background:#ff4d4d; border:3px solid #fff; box-shadow:0 0 20px rgba(255,77,77,0.6); z-index:45; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:800; font-family:'Orbitron'; }
+.joystick{ position:absolute; left:24px; bottom:24px; width:120px; height:120px; border-radius:50%; border:2px solid rgba(0,212,255,0.15); background:rgba(255,255,255,0.04); z-index:45 }
+.joystick-inner{ width:54px; height:54px; background:var(--accent); border-radius:50%; position:relative; top:33px; left:33px }
+
+/* weapon label */
+#weaponName{ position:absolute; top:18px; right:18px; font-family:'Orbitron'; font-weight:900; color:var(--accent); text-shadow:0 0 10px rgba(0,212,255,0.12); z-index:40 }
+
+/* misc */
+.modal, .settings{display:none}
+a { color:var(--accent) }
+@media (max-width:720px){
+  .logo{font-size:2.2rem}
+  .entry-price{font-size:1.6rem}
+  .game-ui{height:360px}
+}
+</style>
+</head>
+<body>
+
+<!-- AUDIO (public free sounds) -->
+<audio id="sndFire" src="https://assets.mixkit.co/sfx/preview/mixkit-short-laser-gun-shot-1670.mp3"></audio>
+<audio id="sndSwitch" src="https://assets.mixkit.co/sfx/preview/mixkit-gear-cog-turn-1533.mp3"></audio>
+<audio id="sndHit" src="https://assets.mixkit.co/sfx/preview/mixkit-energy-drum-impact-3042.mp3"></audio>
+<audio id="sndReload" src="https://assets.mixkit.co/sfx/preview/mixkit-fast-small-bomb-explosion-1697.mp3"></audio>
+
+<!-- LANDING PAGE -->
+<div id="landing" class="landing-page">
+  <h1 class="logo">Faisal Saba</h1>
+  <p class="tagline">Fortnite Gaming Hub</p>
+  <div class="entry-price">$20 Entry Fee</div>
+  <!-- JOIN BUTTON: redirect to Stripe -->
+  <button class="btn" onclick="goToStripe()">Join The Hub (Pay $20)</button>
+  <p style="margin-top:12px; color:var(--text-secondary); font-size:0.95rem">Or test locally: press <strong>Enter</strong> to open hub without paying (for testing only).</p>
+</div>
+
+<!-- HUB / GAME UI (hidden until payment or Enter key) -->
+<div id="hub">
+  <div class="container">
+    <div id="gameUI" class="game-ui fort-glow" tabindex="0">
+      <!-- muzzle flash -->
+      <div id="muzzleFlash"></div>
+
+      <!-- HUD Top Left -->
+      <div class="hud-top-left">
+        <div class="hp-bar" id="hpBar"><span id="hpText">HP 100</span></div>
+        <div class="shield-bar" id="shieldBar"><span id="shieldText">Shield 60</span></div>
+      </div>
+
+      <!-- Weapon label -->
+      <div id="weaponName">Assault Rifle</div>
+
+      <!-- Ammo bottom right -->
+      <div class="hud-bottom-right"><div class="ammo-counter"><span id="ammoText">Ammo: 30 / 120</span></div></div>
+
+      <!-- Mini-map -->
+      <div class="mini-map">
+        <div class="map-circle"></div>
+        <div class="map-dot"></div>
+      </div>
+
+      <!-- Crosshair -->
+      <div class="crosshair">
+        <div class="line vertical"></div>
+        <div class="line horizontal"></div>
+      </div>
+
+      <!-- Damage container -->
+      <div id="dmgContainer"></div>
+
+      <!-- Mobile controls -->
+      <div class="joystick"><div class="joystick-inner"></div></div>
+      <div class="fire-btn" onclick="fireGun()">FIRE</div>
+
+      <!-- weapon switch hint -->
+      <div style="position:absolute; bottom:12px; left:50%; transform:translateX(-50%); color:var(--text-secondary); font-size:0.9rem; z-index:40">
+        Double-tap to switch weapon — or press <strong>Q</strong>.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------
+   CONFIG (Stripe link + Netlify URL)
+   --------------------------- */
+const STRIPE_LINK = "https://buy.stripe.com/test_eVqdR88tv5J27Qz4njeUU00"; // your provided stripe link
+const NETLIFY_URL = "https://faisalunknown.netlify.app/"; // your netlify site - used if you set the stripe redirect to ?paid=true
+
+/* redirect to Stripe checkout */
+function goToStripe(){
+  // if you have Stripe payment link configured to redirect back to your site with ?paid=true,
+  // visitors will be returned to this site and auto-unlocked.
+  window.location.href = STRIPE_LINK;
+}
+
+/* auto-unlock after Stripe redirect (checks ?paid=true) */
+(function checkPaid(){
+  const params = new URLSearchParams(window.location.search);
+  if(params.get("paid") === "true"){
+    openHub();
+  }
+})();
+
+/* allow Enter key for testing to open hub locally (developer convenience) */
+document.addEventListener("keydown", (e)=>{
+  if(e.key === "Enter"){
+    // only allow Enter to open hub when on landing (for testing)
+    if(document.getElementById("landing").style.display !== "none"){
+      openHub();
+    }
+  }
+});
+
+/* ---------------------------
+    CORE HUB / HUD STATE
+   --------------------------- */
+let hp = 100;
+let shield = 60;
+let currentWeapon = 0;
+const weapons = [
+  {name:"Assault Rifle", damage:31, mag:30, reserve:120},
+  {name:"Shotgun", damage:90, mag:8, reserve:32},
+  {name:"SMG", damage:17, mag:50, reserve:200}
+];
+
+// initialize UI values
+function updateHUD(){
+  document.getElementById("hpText").textContent = "HP " + hp;
+  document.getElementById("shieldText").textContent = "Shield " + shield;
+  const w = weapons[currentWeapon];
+  document.getElementById("weaponName").textContent = w.name;
+  document.getElementById("ammoText").textContent = `Ammo: ${w.mag} / ${w.reserve}`;
+}
+updateHUD();
+
+/* open hub (used after payment or Enter) */
+function openHub(){
+  document.getElementById("landing").style.display = "none";
+  document.getElementById("hub").style.display = "block";
+  // focus gameUI for keyboard
+  setTimeout(()=>document.getElementById("gameUI").focus(), 200);
+}
+
+/* ---------------------------
+    AUDIO HELPERS
+   --------------------------- */
+function playSound(id){
+  const s = document.getElementById(id);
+  if(!s) return;
+  s.currentTime = 0;
+  s.play().catch(()=>{ /* autoplay may be blocked; ignore */ });
+}
+
+/* ---------------------------
+    FIRE / RELOAD / MUZZLE FLASH
+   --------------------------- */
+function fireGun(){
+  const w = weapons[currentWeapon];
+  if(w.mag <= 0){
+    // reload automatically (instant simulated)
+    if(w.reserve > 0){
+      const ammoNeeded = Math.min(w.reserve, (currentWeapon===1?8: (currentWeapon===0?30:50)));
+      w.mag = ammoNeeded;
+      w.reserve -= ammoNeeded;
+      playSound("sndReload");
+      showFloatingText("Reloaded", "#fff");
+      updateHUD();
+      return;
+    } else {
+      showFloatingText("No Ammo", "#ff8888");
+      return;
+    }
+  }
+
+  // muzzle flash + sound + shake + ammo decrement + damage pop
+  const flash = document.getElementById("muzzleFlash");
+  flash.classList.add("active");
+  setTimeout(()=>flash.classList.remove("active"),160);
+
+  playSound("sndFire");
+  document.getElementById("gameUI").classList.add("shake");
+  setTimeout(()=>document.getElementById("gameUI").classList.remove("shake"),180);
+
+  // decrease ammo
+  w.mag = Math.max(0, w.mag - 1);
+  updateHUD();
+
+  // simulate a hit (for demo): show damage number for enemy
+  // damage value varies by weapon and has small randomness
+  const base = w.damage;
+  const actual = Math.max(1, Math.round(base * (0.9 + Math.random()*0.2)));
+  showDamageNumber(actual);
+}
+
+/* ---------------------------
+    DAMAGE NUMBER POPUPS
+   --------------------------- */
+function showDamageNumber(amount){
+  playSound("sndHit");
+  const d = document.createElement("div");
+  d.className = "damage-number";
+  d.textContent = amount;
+  // small random offset near crosshair center for variety
+  const x = (50 + (Math.random()*40-20));
+  const y = (50 + (Math.random()*20-10));
+  d.style.left = x + "%";
+  d.style.top = y + "%";
+  document.getElementById("dmgContainer").appendChild(d);
+  setTimeout(()=>d.remove(),900);
+}
+
+/* generic floating text (like Reloaded) */
+function showFloatingText(txt, color="#ffd740"){
+  const el = document.createElement("div");
+  el.className = "damage-number";
+  el.style.color = color;
+  el.textContent = txt;
+  el.style.left = "50%";
+  el.style.top = "60%";
+  document.getElementById("dmgContainer").appendChild(el);
+  setTimeout(()=>el.remove(),1200);
+}
+
+/* ---------------------------
+    WEAPON SWITCHING
+   --------------------------- */
+function switchWeapon(){
+  playSound("sndSwitch");
+  currentWeapon = (currentWeapon + 1) % weapons.length;
+  // small feedback
+  showFloatingText(weapons[currentWeapon].name, "#00f0ff");
+  updateHUD();
+}
+
+// double-tap handler for gameUI to switch weapon (also Q key)
+(function setupDoubleTap(){
+  const ui = document.getElementById("gameUI");
+  let lastTap=0;
+  ui.addEventListener("touchend", function(e){
+    const now = Date.now();
+    if(now - lastTap < 300){
+      switchWeapon();
+    }
+    lastTap = now;
+  });
+  // also double click with mouse
+  ui.addEventListener("dblclick", switchWeapon);
+})();
+
+/* ---------------------------
+    DAMAGE / SHIELD SIMULATION (debug keys)
+   --------------------------- */
+function takeDamage(amount=20){
+  // shield absorbs first
+  if(shield > 0){
+    const absorbed = Math.min(shield, amount);
+    shield -= absorbed;
+    amount -= absorbed;
+    document.getElementById("shieldBar").classList.add("recharge");
+    setTimeout(()=>document.getElementById("shieldBar").classList.remove("recharge"),1600);
+  }
+  if(amount > 0){
+    hp = Math.max(0, hp - amount);
+    document.getElementById("hpBar").classList.add("damage");
+    setTimeout(()=>document.getElementById("hpBar").classList.remove("damage"),800);
+  }
+  updateHUD();
+  showDamageNumber(amount > 0 ? amount : 0);
+  if(hp === 0){
+    showFloatingText("You are knocked!", "#ff5f5f");
+  }
+}
+
+/* simulate shield regen */
+function regenShield(){
+  shield = Math.min(100, shield + 20);
+  document.getElementById("shieldBar").classList.add("recharge");
+  setTimeout(()=>document.getElementById("shieldBar").classList.remove("recharge"),2500);
+  updateHUD();
+}
+
+/* ---------------------------
+    MOBILE JOYSTICK (visual only)
+   --------------------------- */
+(function setupJoystick(){
+  const joy = document.querySelector(".joystick");
+  if(!joy) return;
+  let touching=false;
+  joy.addEventListener("touchstart",(e)=>{ touching=true; document.querySelector(".joystick-inner").style.transform="translate(8px,8px)"; sprintEffect(); });
+  joy.addEventListener("touchend",(e)=>{ touching=false; document.querySelector(".joystick-inner").style.transform="translate(0,0)"; });
+})();
+
+/* sprint effect */
+function sprintEffect(){
+  const ui = document.getElementById("gameUI");
+  ui.classList.add("sprint-blur");
+  setTimeout(()=>ui.classList.remove("sprint-blur"),350);
+}
+
+/* ---------------------------
+    KEYBOARD CONTROLS
+   --------------------------- */
+document.addEventListener("keydown", (e)=>{
+  if(document.getElementById("hub").style.display === "none") return;
+  if(e.code === "Space"){ // fire
+    e.preventDefault();
+    fireGun();
+  } else if(e.key.toLowerCase() === "q"){ // switch
+    switchWeapon();
+  } else if(e.key.toLowerCase() === "d"){ // take damage (debug)
+    takeDamage( Math.floor(10 + Math.random()*40) );
+  } else if(e.key.toLowerCase() === "r"){ // regen shield
+    regenShield();
+  } else if(e.shiftKey){
+    sprintEffect();
+  }
+});
+
+/* ---------------------------
+    UTIL: add small UI init
+   --------------------------- */
+(function initUI(){
+  // ensure map dot anim running (CSS)
+  // set initial HUD values
+  updateHUD();
+})();
+
+/* ---------------------------
+   OPTIONAL: Auto test/demo helper
+   --------------------------- */
+/* Pressing 'T' will run a short demo sequence (for testing) */
+document.addEventListener("keydown", (e)=>{
+  if(e.key.toLowerCase() === "t"){
+    // demo: fire 3 times, switch weapon, fire, damage, regen
+    fireGun(); setTimeout(()=>fireGun(),220); setTimeout(()=>fireGun(),450);
+    setTimeout(()=>switchWeapon(),900);
+    setTimeout(()=>fireGun(),1100);
+    setTimeout(()=>takeDamage(34),1500);
+    setTimeout(()=>regenShield(),2600);
+  }
+});
+</script>
+
+</body>
+</html>
